@@ -51,6 +51,23 @@ SPACE_COLORS = [
 ]
 
 
+def _brightness(color_by, pick, vrange=None):
+    """Map a per-particle value to 0..1, or a constant if None.
+
+    vrange=(lo, hi) uses a fixed scale, so a nearly uniform field stays nearly
+    uniform in colour. Without it the scale is relative (-1σ..+2σ), which
+    stretches tiny fluctuations over the full colormap.
+    """
+    if color_by is None:
+        return np.full(pick.size, 0.6)
+    c = np.asarray(color_by).ravel()[pick]
+    if vrange is not None:
+        lo, hi = vrange
+        return np.clip((c - lo) / (hi - lo), 0, 1)
+    s = c.std()
+    return np.clip((c + s) / (3 * s), 0, 1) ** 0.8
+
+
 def plot_field_3d(
     delta, L, out="delta_lin_3d.html", step=2, nsigma=2.0, seed=0, show=True
 ):
@@ -142,12 +159,7 @@ def plot_particles_3d(
     rng = np.random.default_rng(seed)
     pick = rng.choice(x.size, size=min(n_show, x.size), replace=False)
 
-    if color_by is not None:
-        c = np.asarray(color_by).ravel()[pick]
-        s = c.std()
-        t = np.clip((c + s) / (3 * s), 0, 1) ** 0.8  # -1σ..+2σ -> 0..1
-    else:
-        t = np.full(pick.size, 0.6)
+    t = _brightness(color_by, pick)
 
     no_axis = dict(visible=False, showbackground=False, range=[0, L])
     fig = go.Figure(
@@ -187,4 +199,57 @@ def plot_particles_3d(
     fig.write_html(out)
     if show:
         fig.show()
+    return fig
+
+
+def plot_particles_2d(
+    x,
+    y,
+    L,
+    color_by=None,
+    n_show=None,
+    vrange=None,
+    out="particles_2d.png",
+    seed=0,
+    show=True,
+):
+    """2D view of particle positions on a dark, space-like background.
+
+    Same conventions as plot_particles_3d; n_show=None draws every particle.
+    vrange=(lo, hi): fixed colour scale for color_by (see _brightness).
+    """
+    from matplotlib.colors import LinearSegmentedColormap
+
+    x, y = (np.asarray(a).ravel() for a in (x, y))
+    rng = np.random.default_rng(seed)
+    n = x.size if n_show is None else min(n_show, x.size)
+    pick = rng.choice(x.size, size=n, replace=False)
+    t = _brightness(color_by, pick, vrange)
+    order = np.argsort(t)  # draw bright, dense particles on top
+    pick, t = pick[order], t[order]
+
+    cmap = LinearSegmentedColormap.from_list("space", SPACE_COLORS)
+    fig, ax = plt.subplots(figsize=(10, 10), facecolor="black")
+    ax.scatter(
+        x[pick],
+        y[pick],
+        s=0.25 + 0.5 * t,  # min size overlaps neighbours: no lattice moire
+        c=t,
+        cmap=cmap,
+        vmin=0,
+        vmax=1,
+        alpha=0.7,
+        linewidths=0,
+        rasterized=True,
+    )
+    ax.set(xlim=(0, L), ylim=(0, L), aspect="equal", facecolor="black")
+    ax.axis("off")
+    ax.set_title(
+        f"Zel'dovich particles, 2D ({pick.size:,} of {x.size:,} shown)",
+        color="#c9c9e0",
+    )
+    fig.tight_layout()
+    fig.savefig(out, dpi=200, facecolor="black")
+    if show:
+        plt.show()
     return fig
