@@ -59,6 +59,7 @@ def linear_density_field(N, L, ndim, seed=2, rms=0.6, power=P):
     return delta_k * norm, delta_lin * norm, kvec
 
 
+# Lagrangian displacement field psi to first order
 def displacement_field(delta_k, kvec, N):
     """Zel'dovich displacement psi = -grad(phi), with div(psi) = -delta."""
     ndim = len(kvec)

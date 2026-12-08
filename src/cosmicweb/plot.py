@@ -43,11 +43,11 @@ def plot_field(delta, L, out="delta_lin.png", show=True):
 "#D3AD73" "#D3A673" "#D3A673DC" "#D3CB73DC" "#FFF370DC"
 
 SPACE_COLORS = [
-    [0.0, "#2a0f4d"],  # faint violet
-    [0.7, "#4b3fb8"],  # deep blue
-    [0.8, "#fbb5de"],  # pale blue
-    [0.9, "#ff6b9f"],  # warm gold for the densest knots
-    [1.0, "#fff6e0"],  # starlight white
+    [0.0, "#2a0f4d"],
+    [0.7, "#4b3fb8"],
+    [0.8, "#fbb5de"],
+    [0.9, "#ff6b9f"],
+    [1.0, "#fff6e0"],
 ]
 
 
